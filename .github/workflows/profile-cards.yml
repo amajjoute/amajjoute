@@ -1,0 +1,64 @@
+﻿name: Update profile statistic cards
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Generate dark overview card
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: stats
+          options: username=${{ github.repository_owner }}&show_icons=true&hide_rank=true&bg_color=0A101F&title_color=A78BFA&text_color=94A3B8&icon_color=22D3EE&hide_border=true
+          path: profile/stats-dark.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Generate light overview card
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: stats
+          options: username=${{ github.repository_owner }}&show_icons=true&hide_rank=true&bg_color=F8FAFC&title_color=7C3AED&text_color=475569&icon_color=0891B2&hide_border=true
+          path: profile/stats-light.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Generate dark compact language card
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: top-langs
+          options: username=${{ github.repository_owner }}&layout=compact&langs_count=6&bg_color=0A101F&title_color=A78BFA&text_color=94A3B8&hide_border=true
+          path: profile/languages-dark.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Generate light compact language card
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: top-langs
+          options: username=${{ github.repository_owner }}&layout=compact&langs_count=6&bg_color=F8FAFC&title_color=7C3AED&text_color=475569&hide_border=true
+          path: profile/languages-light.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Generate dark streak card
+        uses: DenverCoder1/github-readme-streak-stats@v1
+        with:
+          options: user=${{ github.repository_owner }}&theme=dark&hide_border=true&background=0A101F&ring=22D3EE&fire=A78BFA&currStreakLabel=94A3B8&sideLabels=94A3B8&currStreakNum=F8FAFC&sideNums=F8FAFC
+          path: profile/streak-dark.svg
+      - name: Generate light streak card
+        uses: DenverCoder1/github-readme-streak-stats@v1
+        with:
+          options: user=${{ github.repository_owner }}&theme=default&hide_border=true&background=F8FAFC&ring=0891B2&fire=7C3AED&currStreakLabel=475569&sideLabels=475569&currStreakNum=0F172A&sideNums=0F172A
+          path: profile/streak-light.svg
+      - name: Commit refreshed cards
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add profile/*.svg
+          git commit -m "Update profile statistic cards" || exit 0
+          git push
+
+

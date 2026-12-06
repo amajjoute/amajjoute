@@ -1,0 +1,4 @@
+.codex-preview-deps/
+__pycache__/
+*.py[cod]
+.venv/

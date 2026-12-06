@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A101F">
+  <title>Salim Amajjoute | Pixel Field</title>
+  <style>
+    :root { color-scheme: dark; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; background: #0A101F; color: #F8FAFC; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 32px 18px; background: radial-gradient(ellipse at 50% 38%, #17233c 0, #0A101F 62%); }
+    main { width: min(100%, 760px); text-align: center; }
+    .eyebrow { color: #22D3EE; font-size: 12px; letter-spacing: .22em; }
+    h1 { margin: 10px 0 8px; font-size: clamp(22px, 4vw, 34px); letter-spacing: -.04em; }
+    p { color: #94A3B8; font-size: 14px; line-height: 1.65; margin: 0 auto 22px; max-width: 520px; }
+    figure { margin: 0; position: relative; display: inline-block; width: min(100%, 540px); border: 1px solid #334155; border-radius: 18px; overflow: hidden; background: #0A101F; box-shadow: 0 24px 90px #0008, 0 0 46px #22D3EE12; }
+    canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; cursor: crosshair; touch-action: pan-y; }
+    figcaption { padding: 12px 14px; border-top: 1px solid #243149; text-align: left; color: #64748B; font-size: 11px; letter-spacing: .08em; }
+    figcaption span { color: #A78BFA; }
+    .hint { margin-top: 18px; color: #64748B; font-size: 12px; }
+    .hint strong { color: #22D3EE; font-weight: 500; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">INTERACTIVE PORTRAIT / 01</div>
+    <h1>Pixel Field</h1>
+    <p>Move your cursor across the portrait. A small stream of sampled pixels gathers and trails behind it, like the image is responding to your presence.</p>
+    <figure>
+      <canvas id="portrait" width="900" height="1020" role="img" aria-label="Dithered portrait with an interactive pixel trail"></canvas>
+      <figcaption><span>FIELD.ACTIVE</span> &nbsp; // &nbsp; pointer-reactive pixel drift</figcaption>
+    </figure>
+    <div class="hint">Try a slow sweep across the face and jacket. <strong>Touch is supported.</strong></div>
+  </main>
+  <script>
+    (() => {
+      const canvas = document.getElementById("portrait");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const image = new Image();
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const colors = ["#263550", "#7C3AED", "#E2E8F0"];
+      const particles = [];
+      let pointer = null;
+      let lastEmit = 0;
+      let ready = false;
+
+      image.src = "assets/generated/portrait-preview.png";
+      image.addEventListener("load", () => {
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        ready = true;
+        requestAnimationFrame(frame);
+      });
+      image.addEventListener("error", () => {
+        ctx.fillStyle = "#0A101F";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#F8FAFC";
+        ctx.font = "24px monospace";
+        ctx.fillText("Portrait preview not found", 34, 60);
+      });
+
+      function setPointer(event) {
+        const box = canvas.getBoundingClientRect();
+        pointer = {
+          x: (event.clientX - box.left) * canvas.width / box.width,
+          y: (event.clientY - box.top) * canvas.height / box.height,
+        };
+      }
+      canvas.addEventListener("pointerenter", setPointer);
+      canvas.addEventListener("pointermove", setPointer);
+      canvas.addEventListener("pointerleave", () => { pointer = null; });
+      canvas.addEventListener("pointerdown", setPointer);
+      canvas.addEventListener("pointerup", (event) => { if (event.pointerType !== "mouse") pointer = null; });
+
+      function emit(now) {
+        if (!pointer || reduceMotion.matches || now - lastEmit < 55) return;
+        lastEmit = now;
+        for (let i = 0; i < 5; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const radius = 4 + Math.random() * 24;
+          particles.push({
+            x: pointer.x + Math.cos(angle) * radius,
+            y: pointer.y + Math.sin(angle) * radius,
+            vx: (Math.random() - .5) * 2,
+            vy: (Math.random() - .5) * 2,
+            ox: (Math.random() - .5) * 54,
+            oy: (Math.random() - .5) * 54,
+            size: 3 + Math.random() * 6,
+            color: Math.random() < .16 ? "#22D3EE" : colors[Math.floor(Math.random() * colors.length)],
+            age: 0,
+            life: .65 + Math.random() * .5,
+          });
+        }
+        if (particles.length > 190) particles.splice(0, particles.length - 190);
+      }
+
+      function frame(now) {
+        if (!ready) return;
+        emit(now);
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        if (pointer && !reduceMotion.matches) {
+          const glow = ctx.createRadialGradient(pointer.x, pointer.y, 2, pointer.x, pointer.y, 115);
+          glow.addColorStop(0, "rgba(34,211,238,.10)");
+          glow.addColorStop(1, "rgba(34,211,238,0)");
+          ctx.fillStyle = glow;
+          ctx.fillRect(pointer.x - 115, pointer.y - 115, 230, 230);
+          ctx.beginPath();
+          ctx.arc(pointer.x, pointer.y, 13, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(34,211,238,.7)";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(pointer.x, pointer.y, 20, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(167,139,250,.35)";
+          ctx.setLineDash([2, 5]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.age += 1 / 60;
+          if (p.age >= p.life) { particles.splice(i, 1); continue; }
+          if (pointer && !reduceMotion.matches) {
+            const tx = pointer.x + p.ox;
+            const ty = pointer.y + p.oy;
+            p.vx = (p.vx + (tx - p.x) * .045) * .88;
+            p.vy = (p.vy + (ty - p.y) * .045) * .88;
+          } else {
+            p.vx *= .94;
+            p.vy *= .94;
+          }
+          p.x += p.vx;
+          p.y += p.vy;
+          ctx.globalAlpha = Math.max(0, 1 - p.age / p.life);
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = p.size * 1.5;
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+        requestAnimationFrame(frame);
+      }
+    })();
+  </script>
+</body>
+</html>
