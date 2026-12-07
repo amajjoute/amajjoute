@@ -67,7 +67,7 @@ def portrait_layers():
     return portrait, rounded, active
 
 
-def render(theme_name, reveal_count, phase, portrait_data):
+def render(theme_name, reveal_mask, phase, cursor_point, typed_chars, portrait_data):
     c = THEMES[theme_name]
     portrait, rounded, active = portrait_data
     canvas = Image.new("RGB", CARD, c["page"])
@@ -89,14 +89,22 @@ def render(theme_name, reveal_count, phase, portrait_data):
     d.text((36, 98), "VISUAL.MAP", font=font(13), fill=c["cyan"])
     d.text((472, 98), "SYSTEM.INFO", font=font(13), fill=c["cyan"])
     d.rounded_rectangle(PORTRAIT_BOX, radius=10, fill="#0A101F", outline=c["border"], width=1)
-    if reveal_count:
-        mask = Image.new("L", GRID, 0)
-        md = ImageDraw.Draw(mask)
-        for x, y in active[:reveal_count]:
-            md.point((x, y), fill=255)
-        mask = mask.resize(portrait.size, Image.Resampling.NEAREST)
+    if reveal_mask:
+        mask = reveal_mask.resize(portrait.size, Image.Resampling.NEAREST)
         canvas.paste(Image.composite(portrait, Image.new("RGB", portrait.size, "#0A101F"), mask),
                      PORTRAIT_BOX[:2], rounded)
+    # A small terminal pointer follows the pixel-writing path inside the portrait card.
+    if cursor_point is not None:
+        gx, gy = cursor_point
+        px = PORTRAIT_BOX[0] + int(gx * portrait.width / GRID[0])
+        py = PORTRAIT_BOX[1] + int(gy * portrait.height / GRID[1])
+        d.rectangle((px-5, py-5, px+5, py+5), outline=c["cyan"], width=2)
+        d.rectangle((px-1, py-1, px+1, py+1), fill=c["text"])
+        # Pixel trail hints at a scan head assembling the image.
+        for k in range(1, 5):
+            tx = px - k * 7
+            ty = py + (k % 2) * 5
+            d.rectangle((tx, ty, tx+2, ty+2), fill=c["purple"] if k % 2 else c["cyan"])
 
     # Right-side readout with dotted leaders.
     d.text((488, 127), "IDENTITY / 01", font=font(12), fill=c["muted"])
@@ -117,30 +125,57 @@ def render(theme_name, reveal_count, phase, portrait_data):
         d.text((826, y-11), value, font=font(15, True), fill=c["cyan"] if label.startswith("Grid.") else c["text"])
 
     d.line((472, 548, 1138, 548), fill=c["border"], width=1)
-    d.text((488, 558), "BUILDING | LEARNING | SHIPPING", font=font(11), fill=c["muted"])
+    status = "> STILL DEVELOPING..."[:typed_chars]
+    d.text((488, 558), status, font=font(11), fill=c["muted"])
+    if typed_chars >= len("> STILL DEVELOPING...") and phase % 8 < 4:
+        x = d.textbbox((488, 558), status, font=font(11))[2] + 4
+        d.rectangle((x, 559, x+6, 569), fill=c["cyan"])
     d.text((1027, 558), "SYSTEM ONLINE", font=font(11), fill=c["green"])
     return canvas
 
 
 def make_frames(theme_name):
     portrait_data = portrait_layers()
-    count = len(portrait_data[2])
-    total = 60
-    reveals = []
-    durations = []
+    active = portrait_data[2]
+    total = 64
+    masks = []
+    cursor_path = []
+    typed = []
+    message_len = len("> STILL DEVELOPING...")
+    # Sweep a rounded scan path across the portrait, growing a pixel halo at its head.
+    sweep_frames = 28
+    for i in range(sweep_frames):
+        t = i / (sweep_frames - 1)
+        gx = int(24 + 252 * t)
+        gy = int(45 + 245 * (0.5 - 0.5 * cos(2 * pi * t)))
+        radius = 34
+        mask = Image.new("L", GRID, 0)
+        md = ImageDraw.Draw(mask)
+        md.ellipse((gx-radius, gy-radius, gx+radius, gy+radius), fill=255)
+        # Slowly add distant pixels so the face forms as if being written, not wiped on.
+        upto = round(len(active) * (i + 1) / sweep_frames)
+        for x, y in active[:upto]:
+            md.point((x, y), fill=255)
+        masks.append(mask)
+        cursor_path.append((gx, gy))
+        typed.append(round(message_len * (i + 1) / sweep_frames))
+    full = masks[-1].copy()
+    md = ImageDraw.Draw(full)
+    for x, y in active:
+        md.point((x, y), fill=255)
+    for i in range(16):
+        masks.append(full)
+        cursor_path.append((270 - (i * 9 % 210), 90 + (i * 13 % 150)))
+        typed.append(message_len)
+    # The scan head exits, then the pixels break apart and the loop restarts cleanly.
     for i in range(12):
-        reveals.append(round(count * (i + 1) / 12))
-        durations.append(100)
-    for _ in range(36):
-        reveals.append(count)
-        durations.append(100)
-    for i in range(6):
-        reveals.append(round(count * (5 - i) / 6))
-        durations.append(80)
-    for _ in range(total - len(reveals)):
-        reveals.append(0)
-        durations.append(80)
-    return [render(theme_name, visible, index, portrait_data) for index, visible in enumerate(reveals)], durations
+        masks.append(full if i < 3 else Image.new("L", GRID, 0))
+        cursor_path.append((280 + i * 3, 65 + i * 17) if i < 5 else None)
+        typed.append(message_len)
+    durations = [90] * sweep_frames + [100] * 16 + [90] * 12
+    frames = [render(theme_name, mask, index, cursor_path[index], typed[index], portrait_data)
+              for index, mask in enumerate(masks)]
+    return frames, durations
 
 
 def save_gif(theme_name):
