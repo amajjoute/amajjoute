@@ -4,7 +4,7 @@ from math import cos, pi, sin
 from pathlib import Path
 from random import Random
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageColor, ImageDraw, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 PORTRAIT_PATH = ROOT / "assets/generated/portrait-preview.png"
@@ -67,7 +67,7 @@ def portrait_layers():
     return portrait, rounded, active
 
 
-def render(theme_name, reveal_mask, phase, cursor_point, typed_chars, portrait_data):
+def render(theme_name, reveal_mask, phase, cursor_point, typed_chars, binary_strength, portrait_data):
     c = THEMES[theme_name]
     portrait, rounded, active = portrait_data
     canvas = Image.new("RGB", CARD, c["page"])
@@ -91,7 +91,21 @@ def render(theme_name, reveal_mask, phase, cursor_point, typed_chars, portrait_d
     d.rounded_rectangle(PORTRAIT_BOX, radius=10, fill="#0A101F", outline=c["border"], width=1)
     if reveal_mask:
         mask = reveal_mask.resize(portrait.size, Image.Resampling.NEAREST)
-        canvas.paste(Image.composite(portrait, Image.new("RGB", portrait.size, "#0A101F"), mask),
+        revealed = Image.composite(portrait, Image.new("RGB", portrait.size, "#0A101F"), mask)
+        if binary_strength:
+            # Binary glyphs are clipped to the part of the portrait currently being written.
+            glyphs = Image.new("RGBA", portrait.size, (0, 0, 0, 0))
+            gd = ImageDraw.Draw(glyphs)
+            code_font = font(10, True)
+            for row, y in enumerate(range(2, portrait.height, 15)):
+                bits = "".join("1" if (col * 7 + row * 11) % 5 < 2 else "0" for col in range(34))
+                gd.text((2, y), bits, font=code_font,
+                        fill=(*ImageColor.getrgb(c["cyan"] if row % 2 else c["purple"]), binary_strength))
+            glyph_layer = Image.new("RGB", portrait.size, "#0A101F")
+            glyph_layer.paste(glyphs, mask=glyphs.getchannel("A"))
+            glyph_mask = Image.eval(mask, lambda value: value * binary_strength // 255)
+            revealed = Image.composite(glyph_layer, revealed, glyph_mask)
+        canvas.paste(revealed,
                      PORTRAIT_BOX[:2], rounded)
     # A small terminal pointer follows the pixel-writing path inside the portrait card.
     if cursor_point is not None:
@@ -141,6 +155,7 @@ def make_frames(theme_name):
     masks = []
     cursor_path = []
     typed = []
+    binary = []
     message_len = len("> STILL DEVELOPING...")
     # Sweep a rounded scan path across the portrait, growing a pixel halo at its head.
     sweep_frames = 28
@@ -159,21 +174,29 @@ def make_frames(theme_name):
         masks.append(mask)
         cursor_path.append((gx, gy))
         typed.append(round(message_len * (i + 1) / sweep_frames))
+        binary.append(220)
     full = masks[-1].copy()
     md = ImageDraw.Draw(full)
     for x, y in active:
         md.point((x, y), fill=255)
-    for i in range(16):
+    for i in range(6):
+        masks.append(full)
+        cursor_path.append((270 - i * 12, 95 + i * 8))
+        typed.append(message_len)
+        binary.append(180 - i * 30)
+    for i in range(10):
         masks.append(full)
         cursor_path.append((270 - (i * 9 % 210), 90 + (i * 13 % 150)))
         typed.append(message_len)
+        binary.append(0)
     # The scan head exits, then the pixels break apart and the loop restarts cleanly.
     for i in range(12):
         masks.append(full if i < 3 else Image.new("L", GRID, 0))
         cursor_path.append((280 + i * 3, 65 + i * 17) if i < 5 else None)
         typed.append(message_len)
+        binary.append(0)
     durations = [90] * sweep_frames + [100] * 16 + [90] * 12
-    frames = [render(theme_name, mask, index, cursor_path[index], typed[index], portrait_data)
+    frames = [render(theme_name, mask, index, cursor_path[index], typed[index], binary[index], portrait_data)
               for index, mask in enumerate(masks)]
     return frames, durations
 
