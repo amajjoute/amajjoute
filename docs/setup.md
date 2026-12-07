@@ -13,9 +13,6 @@ The workflows also refresh on a daily schedule (stats) and every 12 hours (snake
 
 Project repository URLs and descriptions for Mizan, Karni, and Daret, plus real portfolio and Instagram links. The portfolio is marked in progress; no guessed destinations are linked.
 
+## Regenerate the banner
 
-## Optional interactive portrait demo
-
-`interactive-preview.html` is a standalone canvas page with pointer-reactive pixels. GitHub README image embeds cannot run pointer JavaScript, and GitHub does not animate SVGs in rendered repository views. The `pages.yml` workflow publishes a small site containing only the demo and its portrait asset.
-
-To publish it, open **Settings > Pages** and choose **GitHub Actions** as the build and deployment source. Then push to `main` or run **Publish interactive portrait demo** in Actions. The page will be available at `https://amajjoute.github.io/amajjoute/` after the deployment succeeds. The workflow uses GitHub's Pages artifact and deployment actions with `pages: write` and `id-token: write` permissions.
+Install the dependency from `requirements.txt`, then run `python scripts/generate_banner.py` for the SVG sources and `python scripts/generate_banner_gif.py` for the animated README cards. The GIF assembles the portrait from shuffled pixels, holds the completed image, and repeats.

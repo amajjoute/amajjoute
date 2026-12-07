@@ -1,17 +1,13 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/amajjoute/amajjoute/main/dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/amajjoute/amajjoute/main/light.svg">
-    <img alt="Salim Amajjoute profile terminal banner" src="https://raw.githubusercontent.com/amajjoute/amajjoute/main/dark.svg" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/amajjoute/amajjoute/main/dark.gif">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/amajjoute/amajjoute/main/light.gif">
+    <img alt="Salim Amajjoute animated profile terminal banner" src="https://raw.githubusercontent.com/amajjoute/amajjoute/main/dark.gif" width="100%">
   </picture>
 </p>
 
 <p align="center">Full-Stack Developer | YouCode / UM6P | Morocco</p>
 <p align="center"><strong>Building, learning, and shipping.</strong></p>
-
-## Interactive portrait
-
-GitHub displays the profile banner as an image, so it cannot react to pointer movement there. The [Pixel Field demo](https://amajjoute.github.io/amajjoute/) will be available after GitHub Pages is enabled and its deployment workflow succeeds.
 
 ## Toolkit
 
@@ -29,11 +25,7 @@ GitHub displays the profile banner as an image, so it cannot react to pointer mo
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="profile/streak-dark.svg"><source media="(prefers-color-scheme: light)" srcset="profile/streak-light.svg"><img alt="Contribution streak" src="profile/streak-light.svg" width="100%"></picture></p>
 
-These cards are generated daily by GitHub Actions. Run **Update profile statistic cards** once after enabling Actions to replace the included pending-state cards with live data.
-
 ## Contribution snake
-
-The snake workflow generates theme-specific SVGs and publishes them to the `output` branch. After the first successful Actions run, they will appear here:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/amajjoute/amajjoute/output/github-snake-dark.svg">
@@ -41,19 +33,11 @@ The snake workflow generates theme-specific SVGs and publishes them to the `outp
   <img alt="Animated contribution graph snake" src="https://raw.githubusercontent.com/amajjoute/amajjoute/output/github-snake.svg" width="100%">
 </picture>
 
-## Selected projects
-
-| Project | Context | Repository / details |
-| --- | --- | --- |
-| **Mizan** | YouCode learning project | Repository link and description not provided |
-| **Karni** | YouCode learning project | Repository link and description not provided |
-| **Daret** | YouCode learning project | Repository link and description not provided |
-
 ## Connect
 
-[![Email](https://img.shields.io/badge/Email-Contact%20me-0A101F?style=flat-square&logo=gmail&logoColor=white)](mailto:amajjoute2@gmail.com) [![LinkedIn](https://img.shields.io/badge/LinkedIn-Salim%20Amajjoute-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/salim-amajjoute-475932339/)
+[![Email](https://img.shields.io/badge/Email-Contact%20me-0A101F?style=flat-square&logo=gmail&logoColor=white)](mailto:amajjoute2@gmail.com) [![LinkedIn](https://img.shields.io/badge/LinkedIn-Salim%20Amajjoute-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/salim-amajjoute-475932339/) [![Instagram](https://img.shields.io/badge/Instagram-@m_i_la_s-E4405F?style=flat-square&logo=instagram&logoColor=white)](https://www.instagram.com/m_i_la_s/)
 
-![Portfolio](https://img.shields.io/badge/Portfolio-In%20Progress-7C3AED?style=flat-square) - We will build this together. Instagram link not provided yet.
+![Portfolio](https://img.shields.io/badge/Portfolio-In%20Progress-7C3AED?style=flat-square) 
 
 ---
 
